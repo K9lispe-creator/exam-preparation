@@ -37,9 +37,36 @@ function moveCard(d){const list=cardList();if(list.length){cardIndex=(cardIndex+
 $('#cardNext').onclick=()=>moveCard(1);$('#cardPrev').onclick=()=>moveCard(-1);$('#cardFilter').onchange=()=>{cardIndex=0;renderCard()};
 function markCard(v){const list=cardList();if(!list.length)return;cardState[list[cardIndex].id]=v;save();renderCard();renderHeader()}
 $('#cardKnow').onclick=()=>markCard('know');$('#cardRepeat').onclick=()=>markCard('repeat');
-const generated=tickets.flatMap(t=>t.q.map((q,i)=>({q,opts:[t.a[i]],correct:0,explain:t.a[i],ticket:t.n}))),extra=baseQuiz.map(q=>({q:q[0],opts:q[1],correct:q[2],explain:q[3],ticket:null})),pool=[...extra,...generated];
+const generated=tickets.flatMap(t=>t.q.map((q,i)=>({q,answer:t.a[i],explain:t.a[i],ticket:t.n})));
+const extra=baseQuiz.map(q=>({q:q[0],answer:q[1][q[2]],explain:q[3],ticket:null}));
+const pool=[...extra,...generated];
+const words=s=>new Set((String(s).toLowerCase().replace(/ё/g,'е').match(/[а-яa-z0-9]{4,}/g)||[]).filter(w=>!['который','которая','которые','также','может','помогает','является','обычно','например','создает','передает','используется','элемент','предмет','работа','изображение'].includes(w)));
+const similarity=(a,b)=>{const x=words(a),y=words(b);if(!x.size||!y.size)return 0;let n=0;x.forEach(w=>{if(y.has(w))n++});return n/(x.size+y.size-n)};
+const distractorBank=[
+...tickets.flatMap(t=>t.q.map((q,i)=>({q,text:(t.a[i].split(/(?<=[.!?])\s+/)[0]||t.a[i]).slice(0,230),ticket:t.n}))),
+...baseQuiz.flatMap(q=>q[1].filter((v,i)=>i!==q[2]).map(text=>({q:q[0],text,ticket:null})))
+];
+function makeQuizOptions(item){
+ const correct=item.answer;
+ const ranked=distractorBank
+  .filter(c=>c.text!==correct&&!(item.ticket&&c.ticket===item.ticket))
+  .map(c=>({...c,score:similarity(item.q,c.q)*4+similarity(item.answer,c.text)*1.5+similarity(item.q,c.text)}))
+  .sort((a,b)=>b.score-a.score);
+ const picked=[];
+ for(const c of ranked){
+  if(picked.length===3)break;
+  if(!picked.some(x=>x.text===c.text)&&similarity(correct,c.text)<.78)picked.push(c);
+ }
+ if(picked.length<3){
+  for(const c of ranked){
+   if(picked.length===3)break;
+   if(!picked.some(x=>x.text===c.text))picked.push(c);
+  }
+ }
+ return shuffle([{v:correct,ok:true},...picked.slice(0,3).map(c=>({v:c.text,ok:false}))]);
+}
 let run=[],pos=0,score=0,done=0,answered=false;
-function startQuiz(){run=shuffle(pool).map(item=>{const opts=item.opts.length>1?item.opts:[item.opts[0],...shuffle(tickets.flatMap(t=>t.a).filter(a=>a!==item.opts[0])).slice(0,3)];return{...item,opts:shuffle(opts.map((v,i)=>({v,ok:i===item.correct})))}});pos=0;score=0;done=0;showQuestion()}
+function startQuiz(){run=shuffle(pool).map(item=>({...item,opts:makeQuizOptions(item)}));pos=0;score=0;done=0;showQuestion()}
 function showQuestion(){answered=false;const q=run[pos];$('#quizTotal').textContent=run.length;$('#quizDone').textContent=done;$('#quizRight').textContent=score;$('#quizPct').textContent=done?Math.round(score/done*100)+'%':'—';$('#quizCounter').textContent='Вопрос '+(pos+1)+' из '+run.length+(q.ticket?' · Билет №'+q.ticket:' · Дополнительный вопрос');$('#quizQuestion').textContent=q.q;$('#quizOptions').innerHTML=q.opts.map((o,i)=>'<button class="option" data-option="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(o.v)+'</button>').join('');$('#quizFeedback').hidden=true;$('#quizNext').disabled=true;$('#quizNext').textContent=pos===run.length-1?'Завершить':'Следующий вопрос';$('#quizBar').style.width=(pos/run.length*100)+'%';document.querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>answerQuestion(Number(b.dataset.option)))}
 function answerQuestion(i){if(answered)return;answered=true;const q=run[pos],ok=q.opts[i].ok;if(ok)score++;done++;history.push({ticket:q.ticket,q:q.q,ok,at:Date.now()});if(history.length>1000)history=history.slice(-1000);save();document.querySelectorAll('[data-option]').forEach((b,j)=>{b.disabled=true;if(q.opts[j].ok)b.classList.add('correct');if(j===i&&!ok)b.classList.add('wrong')});$('#quizFeedback').hidden=false;$('#quizFeedback').innerHTML='<b>'+(ok?'Верно!':'Неверно.')+'</b><p>'+esc(q.explain)+'</p>';$('#quizDone').textContent=done;$('#quizRight').textContent=score;$('#quizPct').textContent=Math.round(score/done*100)+'%';$('#quizNext').disabled=false;$('#quizBar').style.width=(done/run.length*100)+'%';renderHeader()}
 $('#quizStart').onclick=startQuiz;$('#quizReset').onclick=startQuiz;$('#quizNext').onclick=()=>{if(!run.length)return;if(pos===run.length-1){$('#quizQuestion').textContent='Тест завершён: '+score+' из '+run.length;$('#quizOptions').innerHTML='';$('#quizFeedback').hidden=true;$('#quizNext').disabled=true;$('#quizCounter').textContent='Результат сохранён';$('#quizBar').style.width='100%'}else{pos++;showQuestion()}};
