@@ -43,7 +43,7 @@ const pool=[...extra,...generated];
 const words=s=>new Set((String(s).toLowerCase().replace(/ё/g,'е').match(/[а-яa-z0-9]{4,}/g)||[]).filter(w=>!['который','которая','которые','также','может','помогает','является','обычно','например','создает','передает','используется','элемент','предмет','работа','изображение'].includes(w)));
 const similarity=(a,b)=>{const x=words(a),y=words(b);if(!x.size||!y.size)return 0;let n=0;x.forEach(w=>{if(y.has(w))n++});return n/(x.size+y.size-n)};
 const distractorBank=[
-...tickets.flatMap(t=>t.q.map((q,i)=>({q,text:(t.a[i].split(/(?<=[.!?])\\s+/)[0]||t.a[i]).slice(0,230),ticket:t.n}))),
+...tickets.flatMap(t=>t.q.map((q,i)=>({q,text:(t.a[i].split(/(?<=[.!?])\s+/)[0]||t.a[i]).slice(0,230),ticket:t.n}))),
 ...baseQuiz.flatMap(q=>q[1].filter((v,i)=>i!==q[2]).map(text=>({q:q[0],text,ticket:null})))
 ];
 function makeQuizOptions(item){
