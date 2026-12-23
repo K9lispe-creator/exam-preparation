@@ -127,7 +127,7 @@ if('serviceWorker' in navigator){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
 const offlineStatus=document.getElementById('offlineStatus');
-function updateNetworkStatus(){if(offlineStatus){offlineStatus.textContent=navigator.onLine?'Онлайн · офлайн-доступ готов':'Офлайн-режим';offlineStatus.style.opacity=navigator.onLine?'1':'.9'}}
+function updateNetworkStatus(){if(offlineStatus){offlineStatus.textContent=navigator.onLine?'Онлайн':'Офлайн-режим';offlineStatus.style.opacity=navigator.onLine?'1':'.9'}}
 window.addEventListener('online',updateNetworkStatus);window.addEventListener('offline',updateNetworkStatus);updateNetworkStatus();
 let installPrompt=null;
 const installButton=document.getElementById('installApp');
