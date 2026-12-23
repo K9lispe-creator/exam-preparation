@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Подготовка к экзамену — Основы композиции",
+  "short_name": "Экзамен",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf2f8",
+  "theme_color": "#eef2f8",
+  "description": "Учебный тренажёр: билеты, тесты, карточки и практические задания.",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
